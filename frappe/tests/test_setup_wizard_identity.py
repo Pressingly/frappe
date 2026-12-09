@@ -85,6 +85,35 @@ class TestSetupWizardAccess(UnitTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
+	def test_endpoint_role_matches_the_setup_wizard_page(self):
+		page_roles = [row.role for row in frappe.get_doc("Page", "setup-wizard").roles]
+		self.assertEqual(page_roles, [setup_wizard.SETUP_WIZARD_ROLE])
+
+	def test_setup_complete_rejects_a_member_after_setup(self):
+		with (
+			session_as(SESSION_USER, MEMBER),
+			patch.object(frappe, "is_setup_complete", return_value=True),
+			self.assertRaises(frappe.PermissionError),
+		):
+			setup_wizard.setup_complete({"country": "India"})
+
+	def test_load_messages_rejects_a_member(self):
+		with (
+			session_as(SESSION_USER, MEMBER),
+			patch.object(setup_wizard, "set_default_language") as set_default_language,
+			self.assertRaises(frappe.PermissionError),
+		):
+			setup_wizard.load_messages("Deutsch")
+		set_default_language.assert_not_called()
+
+	def test_load_user_details_rejects_a_member(self):
+		with session_as(SESSION_USER, MEMBER), self.assertRaises(frappe.PermissionError):
+			setup_wizard.load_user_details()
+
+	def test_load_user_details_allows_a_system_manager(self):
+		with session_as(SESSION_USER, SYSTEM_MANAGER):
+			self.assertEqual(set(setup_wizard.load_user_details()), {"full_name", "email"})
+
 	def test_setup_complete_rejects_a_member(self):
 		with session_as(SESSION_USER, MEMBER), setup_pending() as process:
 			with self.assertRaises(frappe.PermissionError):

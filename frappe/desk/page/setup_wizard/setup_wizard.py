@@ -16,7 +16,6 @@ from frappe.utils.synchronization import LockTimeoutError, filelock
 
 from . import install_fixtures
 
-# The Desk page is limited to this role in setup_wizard.json; its endpoints must match.
 SETUP_WIZARD_ROLE = "System Manager"
 
 
@@ -432,6 +431,7 @@ def disable_future_access():
 def load_messages(language: str):
 	"""Load translation messages for given language from all `setup_wizard_requires`
 	javascript files"""
+	frappe.only_for(SETUP_WIZARD_ROLE)
 	from frappe.translate import get_messages_for_boot
 
 	frappe.clear_cache()
@@ -477,6 +477,7 @@ def load_languages():
 
 @frappe.whitelist()
 def load_user_details():
+	frappe.only_for(SETUP_WIZARD_ROLE)
 	return {
 		"full_name": frappe.cache.hget("full_name", "signup"),
 		"email": frappe.cache.hget("email", "signup"),
