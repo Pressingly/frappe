@@ -16,6 +16,9 @@ from frappe.utils.synchronization import LockTimeoutError, filelock
 
 from . import install_fixtures
 
+# The Desk page is limited to this role in setup_wizard.json; its endpoints must match.
+SETUP_WIZARD_ROLE = "System Manager"
+
 
 def get_setup_stages(args):  # nosemgrep
 	# App setup stage functions should not include frappe.db.commit
@@ -59,6 +62,7 @@ def get_setup_stages(args):  # nosemgrep
 def setup_complete(args: str | dict[str, Any]):
 	"""Calls hooks for `setup_wizard_complete`, sets home page as `desktop`
 	and clears cache. If wizard breaks, calls `setup_wizard_exception` hook"""
+	frappe.only_for(SETUP_WIZARD_ROLE)
 
 	# Setup complete: do not throw an exception, let the user continue to desk
 	try:
@@ -78,6 +82,7 @@ def setup_complete(args: str | dict[str, Any]):
 def initialize_system_settings_and_user(
 	system_settings_data: str | dict[str, Any], user_data: str | dict[str, Any]
 ):
+	frappe.only_for(SETUP_WIZARD_ROLE)
 	system_settings = frappe.get_single("System Settings")
 
 	if cint(system_settings.setup_complete):
