@@ -16,6 +16,8 @@ from frappe.utils.synchronization import LockTimeoutError, filelock
 
 from . import install_fixtures
 
+SETUP_WIZARD_ROLE = "System Manager"
+
 
 def get_setup_stages(args):  # nosemgrep
 	# App setup stage functions should not include frappe.db.commit
@@ -59,6 +61,7 @@ def get_setup_stages(args):  # nosemgrep
 def setup_complete(args: str | dict[str, Any]):
 	"""Calls hooks for `setup_wizard_complete`, sets home page as `desktop`
 	and clears cache. If wizard breaks, calls `setup_wizard_exception` hook"""
+	frappe.only_for(SETUP_WIZARD_ROLE)
 
 	# Setup complete: do not throw an exception, let the user continue to desk
 	try:
@@ -78,6 +81,7 @@ def setup_complete(args: str | dict[str, Any]):
 def initialize_system_settings_and_user(
 	system_settings_data: str | dict[str, Any], user_data: str | dict[str, Any]
 ):
+	frappe.only_for(SETUP_WIZARD_ROLE)
 	system_settings = frappe.get_single("System Settings")
 
 	if cint(system_settings.setup_complete):
@@ -427,6 +431,7 @@ def disable_future_access():
 def load_messages(language: str):
 	"""Load translation messages for given language from all `setup_wizard_requires`
 	javascript files"""
+	frappe.only_for(SETUP_WIZARD_ROLE)
 	from frappe.translate import get_messages_for_boot
 
 	frappe.clear_cache()
@@ -472,6 +477,7 @@ def load_languages():
 
 @frappe.whitelist()
 def load_user_details():
+	frappe.only_for(SETUP_WIZARD_ROLE)
 	return {
 		"full_name": frappe.cache.hget("full_name", "signup"),
 		"email": frappe.cache.hget("email", "signup"),
